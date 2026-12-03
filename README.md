@@ -1,8 +1,66 @@
 # savant-extras
 
-**Baseball Savant leaderboard data — complements pybaseball.**
+**MLB's official Statcast leaderboards, as clean tables, in one line of Python.**
 
-[pybaseball](https://github.com/jldbc/pybaseball) is great but many Baseball Savant leaderboards are missing or limited. `savant-extras` fills that gap with **17 leaderboards** covering batting, pitching, catching, baserunning, fielding, and park factors — all as simple one-line function calls returning DataFrames.
+[![PyPI](https://img.shields.io/pypi/v/savant-extras)](https://pypi.org/project/savant-extras/)
+[![Python](https://img.shields.io/pypi/pyversions/savant-extras)](https://pypi.org/project/savant-extras/)
+[![Tests](https://github.com/yasumorishima/savant-extras/actions/workflows/test.yml/badge.svg)](https://github.com/yasumorishima/savant-extras/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/yasumorishima/savant-extras/blob/master/LICENSE)
+
+![Calling park_factors(2025) and getting a table of all 30 ballparks back](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/demo.gif)
+
+## What is this? (no coding background needed)
+
+[Baseball Savant](https://baseballsavant.mlb.com/) is MLB's official site for Statcast data: bat speed,
+how hard pitchers throw, how fast runners are, which ballparks favor hitters. It is built for reading in a
+browser, one page at a time. If you want the numbers themselves — to sort them, chart them, compare seasons,
+or train a model — you have to download them page by page and clean them up.
+
+`savant-extras` does that for you. Ask for a leaderboard and a season, and you get the table back,
+ready to save as a spreadsheet.
+
+![Baseball Savant → savant-extras → a clean table](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/how_it_works.png)
+
+It also **checks the answer**. Savant quietly returns *this* season's table when it does not understand a
+request, so a script can save the wrong year without noticing. `savant-extras` compares the season it
+received with the season you asked for and stops with an error if they differ.
+
+## What can you do with it?
+
+Every chart below was drawn from what this package returned — the code that made them is
+[`docs/make_images.py`](https://github.com/yasumorishima/savant-extras/blob/master/docs/make_images.py).
+
+| | |
+|---|---|
+| ![Park factors for all 30 MLB ballparks in 2025, Coors Field highest](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/park_factors_2025.png) | ![Median seconds between pitches fell from about 18 to 15.5 when the pitch clock started in 2023](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/pitch_clock.png) |
+| **Which ballparks help hitters?** `park_factors(2025)` | **Did the pitch clock speed up games?** `pitch_tempo_range(2019, 2025)` |
+| ![Top 10 average bat speeds of 2025](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/bat_speed_2025.png) | |
+| **Who swings the fastest?** `bat_tracking("2025-03-27", "2025-09-28")` | |
+
+### Never used Python? Try it in your browser in 3 steps
+
+1. Open [Google Colab](https://colab.research.google.com/) (free, nothing to install) and click **New notebook**.
+2. Paste this into the cell and press ▶:
+
+   ```python
+   !pip install savant-extras
+   from savant_extras import park_factors
+   df = park_factors(2025)
+   df.to_csv("park_factors_2025.csv", index=False)
+   df
+   ```
+
+3. The table appears below the cell. Open the 📁 Files panel on the left to download
+   `park_factors_2025.csv` and open it in Excel or Google Sheets.
+
+Swap `park_factors` for any function in the lists below — `bat_tracking`, `pitch_tempo`, `arm_strength`, …
+
+## Why not just pybaseball?
+
+[pybaseball](https://github.com/jldbc/pybaseball) is great, but many Baseball Savant leaderboards are missing
+or limited there. `savant-extras` fills that gap with **20+ leaderboards** — batting, pitching, catching,
+baserunning, fielding, park factors, ABS challenges and Triple-A Statcast — each a one-line function call
+returning a pandas DataFrame. The full comparison is in [Why savant-extras?](#why-savant-extras) below.
 
 ## Installation
 

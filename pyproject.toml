@@ -43,3 +43,6 @@ Repository = "https://github.com/yasumorishima/savant-extras"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["docs/images"]
