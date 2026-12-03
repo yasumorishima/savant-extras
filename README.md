@@ -30,12 +30,17 @@ received with the season you asked for and stops with an error if they differ.
 Every chart below was drawn from what this package returned — the code that made them is
 [`docs/make_images.py`](https://github.com/yasumorishima/savant-extras/blob/master/docs/make_images.py).
 
-| | |
-|---|---|
-| ![Park factors for all 30 MLB ballparks in 2025, Coors Field highest](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/park_factors_2025.png) | ![Median seconds between pitches fell from about 18 to 15.5 when the pitch clock started in 2023](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/pitch_clock.png) |
-| **Which ballparks help hitters?** `park_factors(2025)` | **Did the pitch clock speed up games?** `pitch_tempo_range(2019, 2025)` |
-| ![Top 10 average bat speeds of 2025](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/bat_speed_2025.png) | |
-| **Who swings the fastest?** `bat_tracking("2025-03-27", "2025-09-28")` | |
+**Which ballparks help hitters?** — `park_factors(2025)`
+
+![Park factors for all 30 MLB ballparks in 2025, Coors Field highest](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/park_factors_2025.png)
+
+**Did the pitch clock speed up games?** — `pitch_tempo_range(2019, 2025)`
+
+![Median seconds between pitches fell from about 18 to 15.5 when the pitch clock started in 2023](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/pitch_clock.png)
+
+**Who swings the fastest?** — `bat_tracking("2025-03-27", "2025-09-28")`
+
+![Top 10 average bat speeds of 2025](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/bat_speed_2025.png)
 
 ### Never used Python? Try it in your browser in 3 steps
 

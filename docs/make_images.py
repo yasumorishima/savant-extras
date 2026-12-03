@@ -174,7 +174,7 @@ def gif_demo():
         (">>> ", 'df.sort_values("pf_1yr", ascending=False).head()', "cmd"),
     ] + [("", line, "out") for line in table.splitlines()]
 
-    W, H, PAD, LH = 1000, 560, 28, 30
+    W, H, PAD, LH = 1000, 420, 28, 30
     font, bold = _font(18), _font(18, True)
     bg, fg, prompt_c, out_c, bar = "#1e1f22", "#e8e8e8", "#7fb4f0", "#a8d5a2", "#2b2d31"
 
