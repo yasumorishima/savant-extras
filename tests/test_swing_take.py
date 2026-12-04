@@ -92,3 +92,34 @@ class TestSwingTakeRange:
         mock_get.side_effect = _per_year(SAMPLE_CSV)
         swing_take_range(2022, 2024)
         assert mock_sleep.call_count == 2
+
+
+class TestMinPitches:
+    @patch("requests.get")
+    def test_default_is_qualified(self, mock_get):
+        mock_get.return_value = _mock_response(SAMPLE_CSV)
+        swing_take(2024)
+        assert "&min=q&" in mock_get.call_args[0][0]
+
+    @patch("requests.get")
+    def test_int_is_sent(self, mock_get):
+        mock_get.return_value = _mock_response(SAMPLE_CSV)
+        swing_take(2024, min_pitches=50)
+        assert "&min=50&" in mock_get.call_args[0][0]
+
+    @pytest.mark.parametrize("bad", ["abc", -1, 1.5, True, None])
+    def test_bad_value_raises_before_request(self, bad):
+        with patch("requests.get") as get:
+            with pytest.raises(ValueError, match="min_pitches"):
+                swing_take(2024, min_pitches=bad)
+            get.assert_not_called()
+
+    @patch("time.sleep")
+    @patch("requests.get")
+    def test_range_passes_it_on(self, mock_get, _sleep):
+        mock_get.return_value = _mock_response(SAMPLE_CSV)
+        try:
+            swing_take_range(2024, 2024, min_pitches=10)
+        except ValueError:
+            pass
+        assert "&min=10&" in mock_get.call_args[0][0]

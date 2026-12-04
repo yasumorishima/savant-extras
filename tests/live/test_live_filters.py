@@ -35,6 +35,7 @@ CASES = [
     ("pitcher_arm_angle", dict(year=2024), dict(year=2025)),
     ("running_game", dict(year=2024), dict(year=2025)),
     ("swing_take", dict(year=2024), dict(year=2025)),
+    ("swing_take", dict(year=2025), dict(year=2025, min_pitches=10)),
     ("timer_infractions", dict(year=2024), dict(year=2025)),
     ("year_to_year", dict(year=2025), dict(year=2025, player_type="pitcher")),
     ("year_to_year", dict(year=2025), dict(year=2025, stat="ba")),

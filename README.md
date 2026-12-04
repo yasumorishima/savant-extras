@@ -113,7 +113,7 @@ Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` vari
 | `bat_tracking_splits(year)` | 2024+ | First-half / second-half splits |
 | `batted_ball(year)` | — | GB/FB/LD rates, pull/oppo splits |
 | `home_runs(year, player_type="batter", category="adj_xhr")` | — | HRs hit (`batter`) or allowed (`pitcher`), xHR, no-doubters |
-| `swing_take(year)` | — | Run values by zone (heart/shadow/chase/waste). Returned no rows through 0.5.0 — fixed in 0.6.0 |
+| `swing_take(year, player_type="batter", min_pitches="q")` | — | Run values by zone (heart/shadow/chase/waste). `"q"` is the 300 players with the most pitches (not a threshold); an int such as `min_pitches=10` keeps everyone at or above it. Returned no rows through 0.5.0 — fixed in 0.6.0 |
 | `year_to_year(year, player_type="batter", stat="xwoba")` | 2015+ | A stat (xwOBA by default) for every season since 2015, for the players qualified in `year`. `year_to_year(2026)` was empty on 2026-12-04; `year_to_year(2025)` already carries a 2026 column |
 
 ### ABS challenges & minor leagues (new in 0.6.0)
@@ -219,7 +219,7 @@ print(df["season"].nunique())  # 6
 | Parameter | Type | Description |
 |---|---|---|
 | `player_type` | str | `"batter"` or `"pitcher"` (where applicable) |
-| `min_*` | int or str | Minimum qualifier. Pass an int (e.g. `min_pa=100`) or `"q"` to apply the MLB standard qualifier automatically. |
+| `min_*` | int or str | Minimum qualifier. Pass an int (e.g. `min_pa=100`) or `"q"` for Savant's "Qualified". For `swing_take`, `"q"` means the top 300 by pitches. |
 | `position` | str | Position filter (arm_strength): `""`, `"RF"`, `"SS"`, etc. |
 | `pitch_type` | str | Pitch type filter (pitch_movement): `"FF"`, `"SL"`, etc. |
 
