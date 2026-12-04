@@ -267,6 +267,9 @@ df = arm_strength_range(2020, 2024)
 
 ## Known Issues
 
+Every release, with what changed and whether to re-fetch data, is in [CHANGELOG.md](https://github.com/yasumorishima/savant-extras/blob/master/CHANGELOG.md).
+
+- **`year_to_year()` before 0.6.2 could not tell when Savant ignored `year`.** Its table has no season column, so the 0.6.0 check did not cover it. Since 0.6.2 it raises `ValueError` if the listed players were not chosen by the `year` asked for (Savant serves the 2025 list when it does not read `year`). 0.6.0 and 0.6.1 send the same `year=` parameter, and Savant read it for every season 2015–2025 when checked on 2026-12-04, so data fetched with them is not known to be wrong.
 - **Before 0.6.0, twelve functions returned the wrong season or ignored a filter** - Savant renamed their query parameters and, when it does not recognise one, silently serves the current season. `baserunning`, `basestealing`, `catcher_blocking`, `catcher_throwing`, `running_game`, `pitcher_arm_angle` and `timer_infractions` returned the same table for every year; `catcher_stance` returned league summary rows; `pitch_movement` always returned four-seamers; `home_runs`, `year_to_year` and `arm_strength` ignored their filters. **Re-fetch anything saved with those versions.** 0.6.0 sends the parameters Savant reads and raises `ValueError` when the season it returns is not the one asked for. See the CHANGELOG for the table.
 - **`swing_take()` returned no rows through 0.5.0.** This was a bug in this package, not an upstream outage as this section used to say: it sent `type=batter`, and the leaderboard's parameter is `group=Batter` / `group=Pitcher` (case-sensitive). Fixed in 0.6.0.
 - **Empty answers now warn.** Savant replies to a request it cannot serve with HTTP 200 and either an HTML page or a CSV header with no rows. Every function used to turn that into an empty DataFrame silently, which is how the `swing_take` bug went unnoticed. They now emit `savant_extras.EmptySavantResponse` (a `UserWarning`) with the URL; filter it with `warnings.simplefilter("ignore", EmptySavantResponse)` if an empty season is expected.
@@ -285,10 +288,11 @@ df.to_csv("park_factors_fg.csv", index=False)
 
 If a fetch fails for every season, both `*_range` functions return an empty DataFrame with a warning rather than raising, and a partial failure warns with the seasons it skipped.
 
-In Kaggle notebooks, `pybaseball` is not pre-installed. Install both explicitly:
+In Kaggle and Colab notebooks, install it in the first cell. It needs only pandas, requests and lxml, all
+already there; pybaseball is not required:
 
 ```python
-!pip install savant-extras pybaseball
+!pip install savant-extras
 ```
 
 ## License
