@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+No change to the library code.
+
+- README rewritten for readers with no coding background: demo GIF, how-it-works diagram, three charts drawn from live Savant data, and a Google Colab quick start. `docs/make_images.py` regenerates the images.
+- Removed two manual workflows that could only fail: `pitcher-quality-integration.yml` imported `pitcher_quality` (removed in 0.4.2) and `park-factors-integration.yml` asserted the FanGraphs `pf_5yr` column `park_factors()` stopped returning in 0.5.0. Their still-meaningful checks (30 clubs per season, Coors Field highest, two seasons differ) are live tests now.
+- Removed `.devcontainer/devcontainer.json`, a Streamlit template that started a nonexistent `streamlit_app.py`.
+
 ## 0.6.1
 
 No change to the library code.

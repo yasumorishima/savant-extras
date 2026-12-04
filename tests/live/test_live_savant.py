@@ -15,6 +15,8 @@ import pytest
 from savant_extras import (
     EmptySavantResponse,
     abs_challenges,
+    park_factors,
+    park_factors_range,
     statcast_minors,
     swing_take,
 )
@@ -65,3 +67,23 @@ def test_statcast_minors_one_day_of_triple_a():
     assert {"TOL", "IOW", "DUR"} & set(df["home_team"])
     assert df["arm_angle"].notna().mean() > 0.9
     assert df["bat_speed"].isna().all()
+
+
+def test_park_factors_all_clubs_and_coors_on_top():
+    # Replaces the dispatch-only park-factors-integration workflow, which
+    # still asserted the FanGraphs pf_5yr column dropped in 0.5.0.
+    df = _no_empty_warning(park_factors, 2024)
+    assert len(df) == 30
+    assert df["team"].nunique() == 30
+    assert set(df["season"]) == {2024}
+    col = df.loc[df["team"] == "COL", "pf_3yr"].iloc[0]
+    assert col > 110
+    assert col == df["pf_3yr"].max()
+
+
+def test_park_factors_range_changes_with_season():
+    df = park_factors_range(2023, 2024, sleep=1)
+    assert len(df) == 60
+    assert set(df["season"]) == {2023, 2024}
+    by = df.pivot(index="team", columns="season", values="pf_1yr")
+    assert (by[2023] != by[2024]).any(), "two seasons returned the same factors"
