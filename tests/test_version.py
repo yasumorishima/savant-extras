@@ -27,3 +27,11 @@ def test_version_matches_pyproject():
     fail this for a reason that has nothing to do with the repo.
     """
     assert __version__ == _declared_version()
+
+
+def test_changelog_describes_this_version():
+    """Merging a version bump publishes it (publish.yml), and the release
+    notes are this version's CHANGELOG section, so the section must exist."""
+    changelog = PYPROJECT.parent / "CHANGELOG.md"
+    headings = [l for l in changelog.read_text(encoding="utf-8").splitlines() if l.startswith("## ")]
+    assert f"## {_declared_version()}" in headings
