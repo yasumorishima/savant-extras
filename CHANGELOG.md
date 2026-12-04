@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.6.2
 
-No change to the library code.
+### Changed
+
+- `year_to_year()` now raises `ValueError` when the player list Savant sent was not chosen by the `year` asked for. The table has no season column, so the 0.6.0 season check could not cover it. What `year` picks is the players, so the earliest season column every listed player has a value in must equal `year`. Measured live on 2026-12-04, this held for 2015–2025 for batters and pitchers. When Savant does not read `year`, it serves the 2025 list, and that now raises for any other year.
+- `year_to_year(2026)` returns no rows (with `EmptySavantResponse`) as of 2026-12-04, even though the 2026 column is filled in earlier years' lists. This is Savant's answer, not a bug here; ask for 2025 to get 2026 values.
+
+### Docs and housekeeping
 
 - README rewritten for readers with no coding background: demo GIF, how-it-works diagram, three charts drawn from live Savant data, and a Google Colab quick start. `docs/make_images.py` regenerates the images.
 - Removed two manual workflows that could only fail: `pitcher-quality-integration.yml` imported `pitcher_quality` (removed in 0.4.2) and `park-factors-integration.yml` asserted the FanGraphs `pf_5yr` column `park_factors()` stopped returning in 0.5.0. Their still-meaningful checks (30 clubs per season, Coors Field highest, two seasons differ) are live tests now.

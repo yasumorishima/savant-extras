@@ -19,6 +19,7 @@ from savant_extras import (
     park_factors_range,
     statcast_minors,
     swing_take,
+    year_to_year,
 )
 
 pytestmark = pytest.mark.skipif(
@@ -87,3 +88,30 @@ def test_park_factors_range_changes_with_season():
     assert set(df["season"]) == {2023, 2024}
     by = df.pivot(index="team", columns="season", values="pf_1yr")
     assert (by[2023] != by[2024]).any(), "two seasons returned the same factors"
+
+
+@pytest.mark.parametrize("player_type", ["batter", "pitcher"])
+@pytest.mark.parametrize("year", [2017, 2023, 2025])
+def test_year_to_year_lists_players_of_the_year_asked(year, player_type):
+    # The guard passes on real answers ...
+    df = _no_empty_warning(year_to_year, year, player_type=player_type)
+    assert len(df) > 100
+    assert df[str(year)].notna().all()
+
+
+def test_year_to_year_guard_catches_an_ignored_year():
+    # ... and fires on the list Savant serves when it does not read year=
+    # (measured 2026-12-04: no year, or season=2023, gives the 2025 list).
+    import requests
+
+    from savant_extras._http import parse_savant_csv
+    from savant_extras.year_to_year import _check_listed_season
+
+    url = ("https://baseballsavant.mlb.com/leaderboard/statcast-year-to-year"
+           "?season=2023&group=Batter&type=xwoba&csv=true")
+    r = requests.get(url, timeout=60)
+    r.raise_for_status()
+    df = parse_savant_csv(r.content.decode("utf-8"), url)
+    assert len(df) > 100
+    with pytest.raises(ValueError, match="qualified in 2023"):
+        _check_listed_season(df, 2023, url)

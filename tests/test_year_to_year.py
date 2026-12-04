@@ -9,9 +9,12 @@ import pytest
 
 from savant_extras.year_to_year import year_to_year
 
+# Shape of the live answer (2026-12-04): year picks the players, so every
+# listed player has a value in that season and some lack the earlier one.
 SAMPLE_CSV = (
     "name,entity_id,2023,2024,delta_2023_2024\n"
     '"Soto, Juan",665742,0.410,0.425,0.015\n'
+    '"Rookie, A",700001,,0.330,\n'
 )
 
 
@@ -28,7 +31,7 @@ class TestYearToYear:
         mock_get.return_value = _mock_response(SAMPLE_CSV)
         df = year_to_year(2024)
         assert isinstance(df, pd.DataFrame)
-        assert len(df) == 1
+        assert len(df) == 2
 
     @patch("requests.get")
     def test_url_contains_year(self, mock_get):
@@ -54,3 +57,42 @@ class TestYearToYear:
     def test_empty_response(self, mock_get):
         mock_get.return_value = _mock_response("")
         assert year_to_year(2024).empty
+
+
+class TestSeasonGuard:
+    @patch("requests.get")
+    def test_list_of_another_season_raises(self, mock_get):
+        # Savant's 2025 list, which it serves when it does not read year=
+        csv = (
+            "name,entity_id,2024,2025,delta_2024_2025\n"
+            '"Soto, Juan",665742,0.425,0.420,-0.005\n'
+            '"Rookie, A",700001,,0.330,\n'
+        )
+        mock_get.return_value = _mock_response(csv)
+        with pytest.raises(ValueError, match="qualified in 2024"):
+            year_to_year(2024)
+
+    @patch("requests.get")
+    def test_requested_season_missing_raises(self, mock_get):
+        csv = "name,entity_id,2024,2025\n" '"Soto, Juan",665742,,0.420\n'
+        mock_get.return_value = _mock_response(csv)
+        with pytest.raises(ValueError):
+            year_to_year(2023)
+
+    @patch("requests.get")
+    def test_later_full_columns_are_fine(self, mock_get):
+        # year=2025 live: 2025 and 2026 are both fully filled
+        csv = (
+            "name,entity_id,2024,2025,2026\n"
+            '"Soto, Juan",665742,0.425,0.420,0.410\n'
+            '"Rookie, A",700001,,0.330,0.340\n'
+        )
+        mock_get.return_value = _mock_response(csv)
+        assert len(year_to_year(2025)) == 2
+
+    @patch("requests.get")
+    def test_empty_answer_still_only_warns(self, mock_get):
+        mock_get.return_value = _mock_response("name,entity_id,2025,2026\n")
+        with pytest.warns(UserWarning):
+            df = year_to_year(2026)
+        assert df.empty
