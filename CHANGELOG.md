@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: the Kaggle/Colab note no longer tells you to install pybaseball (not needed); Known Issues links this file and explains the 0.6.2 `year_to_year` guard.
+
 ## 0.6.2
 
 ### Changed
