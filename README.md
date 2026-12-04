@@ -122,7 +122,7 @@ Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` vari
 |---|---|---|
 | `abs_challenges(year, level="mlb", challenge_type="batter")` | MLB 2026+ / AAA 2025+ | ABS challenge results vs. expected overturn rate, with run values and the MLBAM `player_id` (the site CSV export has neither); `challenge_type` is `batter`, `pitcher` or `catcher` |
 | `abs_challenges_range(start, end, ...)` | same | One request per season, concatenated |
-| `statcast_minors(start_date, end_date, level="AAA")` | AAA 2023+ | Pitch-level Statcast for Triple-A (ball flight and `arm_angle`; no bat tracking in the minors) |
+| `statcast_minors(start_date, end_date, level="AAA", cache_dir=None)` | AAA 2023+ | Pitch-level Statcast for Triple-A (ball flight and `arm_angle`; no bat tracking in the minors). `cache_dir="..."` keeps finished-season days on disk so a rerun skips the download |
 
 ```python
 from savant_extras import abs_challenges, statcast_minors
@@ -133,7 +133,12 @@ mlb = abs_challenges(2026)
 
 # One week of Triple-A pitches
 pitches = statcast_minors("2025-06-01", "2025-06-07")
+
+# Same week again, but keep each day on disk: the second run makes no requests
+pitches = statcast_minors("2025-06-01", "2025-06-07", cache_dir="savant_cache")
 ```
+
+`cache_dir` is off unless you pass it. It stores only days of seasons that are over (before the current year), never an error page, as Savant's CSV under `<cache_dir>/statcast_minors/v1/` (about 2.5 MB per Triple-A day, so roughly 450 MB for a season). For a 2024 week measured on 2026-12-04: 69 s without the cache, 10 s for the run that fills it, 0.2 s for every run after. Delete the folder to download again.
 
 ### Pitching
 

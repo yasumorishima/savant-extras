@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import warnings
+from unittest.mock import patch
 
 import pytest
 
@@ -68,6 +69,16 @@ def test_statcast_minors_one_day_of_triple_a():
     assert {"TOL", "IOW", "DUR"} & set(df["home_team"])
     assert df["arm_angle"].notna().mean() > 0.9
     assert df["bat_speed"].isna().all()
+
+
+def test_statcast_minors_cache_gives_the_same_frame_offline(tmp_path):
+    first = statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+    assert len(first) > 1000
+    with patch("requests.get", side_effect=AssertionError("cached day refetched")):
+        second = statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+    import pandas as pd
+
+    pd.testing.assert_frame_equal(first, second)
 
 
 def test_park_factors_all_clubs_and_coors_on_top():
