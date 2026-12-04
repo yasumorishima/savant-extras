@@ -43,6 +43,9 @@ Repository = "https://github.com/yasumorishima/savant-extras"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# An empty Savant answer must be expected explicitly (pytest.warns), so a
+# test that stops warning fails instead of passing quietly.
+filterwarnings = ["error::savant_extras.EmptySavantResponse"]
 
 [tool.hatch.build.targets.sdist]
 exclude = ["docs/images"]

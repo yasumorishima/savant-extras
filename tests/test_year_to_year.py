@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras.year_to_year import year_to_year
 
 # Shape of the live answer (2026-12-04): year picks the players, so every
@@ -55,8 +57,9 @@ class TestYearToYear:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert year_to_year(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert year_to_year(2024).empty
 
 
 class TestSeasonGuard:

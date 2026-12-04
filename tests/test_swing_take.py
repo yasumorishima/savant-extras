@@ -8,6 +8,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras.swing_take import swing_take, swing_take_range
 
 SAMPLE_CSV = (
@@ -68,8 +70,9 @@ class TestSwingTake:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert swing_take(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert swing_take(2024).empty
 
 
 class TestSwingTakeRange:

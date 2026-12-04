@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras.batted_ball import batted_ball, batted_ball_range
 
 SAMPLE_CSV = (
@@ -52,13 +54,15 @@ class TestBattedBall:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert batted_ball(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert batted_ball(2024).empty
 
     @patch("requests.get")
     def test_html_response(self, mock_get):
-        mock_get.return_value = _mock_response("<!DOCTYPE html>")
-        assert batted_ball(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("<!DOCTYPE html>")
+            assert batted_ball(2024).empty
 
 
 class TestBattedBallRange:

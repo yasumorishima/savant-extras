@@ -1,0 +1,11 @@
+# Keeps the SHA-pinned actions current (checkout, setup-python, pypi-publish).
+# One grouped PR a month; Tests and Live Savant run on it like any PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

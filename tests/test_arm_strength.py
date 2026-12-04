@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras import arm_strength, arm_strength_range
 
 
@@ -89,17 +91,19 @@ class TestArmStrength:
 
     @patch("requests.get")
     def test_empty_response_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        df = arm_strength(2024)
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            df = arm_strength(2024)
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty
 
     @patch("requests.get")
     def test_html_response_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("<!DOCTYPE html><html></html>")
-        df = arm_strength(2024)
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("<!DOCTYPE html><html></html>")
+            df = arm_strength(2024)
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty
 
 
 class TestArmStrengthRange:
@@ -131,7 +135,8 @@ class TestArmStrengthRange:
 
     @patch("requests.get")
     def test_all_empty_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        df = arm_strength_range(2022, 2024)
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            df = arm_strength_range(2022, 2024)
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty

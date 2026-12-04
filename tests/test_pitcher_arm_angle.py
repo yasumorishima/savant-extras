@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+from savant_extras import EmptySavantResponse
+
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -41,8 +45,9 @@ class TestPitcherArmAngle:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert pitcher_arm_angle(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert pitcher_arm_angle(2024).empty
 
 
 class TestPitcherArmAngleRange:

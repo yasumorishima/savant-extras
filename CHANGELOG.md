@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+No change to the library code.
+
+- Unit tests no longer really sleep or reach the network: `tests/conftest.py` does it for every unit test (the suite went from 84 s to 1 s; about a dozen tests had been sleeping between seasons).
+- An `EmptySavantResponse` in a unit test is now an error unless the test expects it with `pytest.warns`; the 25 empty-answer tests now assert the warning instead of leaking it.
+- A failed weekly Live Savant run opens (or comments on) a GitHub issue.
+- Dependabot keeps the pinned GitHub Actions current, one grouped PR a month.
+
 ## 0.7.0
 
 ### Added
