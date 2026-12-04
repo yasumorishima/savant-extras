@@ -114,7 +114,7 @@ Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` vari
 | `batted_ball(year)` | — | GB/FB/LD rates, pull/oppo splits |
 | `home_runs(year, player_type="batter", category="adj_xhr")` | — | HRs hit (`batter`) or allowed (`pitcher`), xHR, no-doubters |
 | `swing_take(year)` | — | Run values by zone (heart/shadow/chase/waste). Returned no rows through 0.5.0 — fixed in 0.6.0 |
-| `year_to_year(year, player_type="batter", stat="xwoba")` | — | A stat (xwOBA by default) across seasons |
+| `year_to_year(year, player_type="batter", stat="xwoba")` | 2015+ | A stat (xwOBA by default) for every season since 2015, for the players qualified in `year`. `year_to_year(2026)` was empty on 2026-12-04; `year_to_year(2025)` already carries a 2026 column |
 
 ### ABS challenges & minor leagues (new in 0.6.0)
 
