@@ -26,6 +26,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 - 2026-12-04 (cloud): `year_to_year` season guard. Live probe: `year` picks the players (each listed player has a value in that season, none fully in an earlier one) — earliest fully filled season column == `year` for 2015–2025, batters and pitchers; no `year` / `season=` gives the 2025 list; `year=2026` gives 0 rows. Guard `_check_listed_season` + unit tests + live tests (`SAVANT_LIVE=1 pytest tests/live` 35 passed from cloud).
 - 2026-12-04 (cloud): owner asked that versioning be automatic. `publish.yml` now publishes on merge when `pyproject.toml`'s version is new to PyPI and creates the tag/release itself; `test_version.py` also requires a CHANGELOG section for the version. 0.6.2 (year_to_year guard + README/housekeeping) is the first release through it (PR #11).
 - 2026-12-04 (cloud): README check after 0.6.2 (owner asked). Ran every README Python example live (all OK; the COL park-factor printout still matches). Fixed: Kaggle/Colab note told users to install pybaseball, which savant-extras does not need; Known Issues now links CHANGELOG and notes the 0.6.2 `year_to_year` guard. Release rule clarified: README-only PRs do not bump.
+- 2026-12-04 (cloud): 0.7.0 — `swing_take(min_pitches=)` (Savant `min=`; live: `q` is exactly 300 rows = top 300 by pitches in every season 2017–2026, batters and pitchers; ints are thresholds; unknown values get HTML, so rejected before the request). `LEADERBOARD_RESEARCH.md` rewritten from the code; `tests/test_research_doc.py` keeps its URL list equal to every `_BASE_URL`. All Next tasks done.
 
 ## Rust decision (measured 2026-11-28, cloud, Python 3.13, `python benchmarks/measure_split.py --minors-days 7`)
 Network = wall time inside `requests.get` (connect + whole body). Sleep = the library's own `time.sleep` between requests. Parse = total − network − sleep (decode, CSV/JSON → DataFrame, `check_season`, rename, concat, MLB-game check). Two runs back to back: run 1 hit a cold Savant cache, run 2 a warm one (same URLs).
@@ -74,7 +75,7 @@ Inside statcast_minors' parse (one day, 2.9 MB, 119 cols, median of 10, offline)
 Public PyPI library (`pip install savant-extras`, MIT) that wraps Baseball Savant leaderboards pybaseball lacks or gets wrong, each as one function returning a `pandas.DataFrame`, most with a `*_range()` multi-season variant. Package code in `savant_extras/` (one module per leaderboard, shared parsing/season check in `savant_extras/_http.py`), unit tests in `tests/` (every request mocked), live tests in `tests/live/`. User-facing docs: `README.md`; every release is described in `CHANGELOG.md`. Downstream users include the owner's `mlb-data-pipeline` (weekly HF refresh) and Kaggle datasets built from it, so a silent wrong answer here propagates.
 
 ## Non-negotiable discipline
-1. **Savant ignores parameters it does not recognise and answers HTTP 200 with the current season's table.** This is how twelve functions returned wrong data through 0.5.0. Every function whose table has a season column must pass through `check_season()` (raises `ValueError` on mismatch); a function with no season column (`arm_strength`, `pitch_tempo`, `pitcher_arm_angle`) is guarded only by the live tests. `year_to_year` has its own guard (`_check_listed_season`: the earliest fully filled season column must equal `year`). Any new parameter or new function gets a live test proving that changing the argument changes the answer (`tests/live/test_live_filters.py` pattern).
+1. **Savant ignores parameters it does not recognise and answers HTTP 200 with the current season's table.** This is how twelve functions returned wrong data through 0.5.0. Every function whose table has a season column must pass through `check_season()` (raises `ValueError` on mismatch); a function with no season column (`arm_strength`, `pitch_tempo`, `pitcher_arm_angle`) is guarded only by the live tests. `swing_take`'s `min="q"` is a top-300 cap, not a threshold. `year_to_year` has its own guard (`_check_listed_season`: the earliest fully filled season column must equal `year`). Any new parameter or new function gets a live test proving that changing the argument changes the answer (`tests/live/test_live_filters.py` pattern).
 2. **Empty answers warn, never pass silently**: parse through `parse_savant_csv()` so HTML / header-only CSV emits `EmptySavantResponse`.
 3. **Minors**: Savant Statcast search needs `minors=true&hfLevel=AAA|` (sent as `hfLevel=AAA%7C`); without `minors=true`, `hfLevel` is ignored and MLB data comes back. `statcast_minors()` also raises if a returned game is MLB vs MLB — keep that.
 4. **Do not impersonate a browser.** Send no browser User-Agent (FanGraphs challenges exactly that). The FanGraphs functions are expected to get 403 from datacenter addresses (GitHub runners, and presumably cloud); do not work around it, and do not count that 403 as a library bug.
@@ -83,14 +84,15 @@ Public PyPI library (`pip install savant-extras`, MIT) that wraps Baseball Savan
 7. CI must stay green on every Python `requires-python` allows (3.9–3.14). No paid services.
 
 ## Next tasks (in order)
-1. **`swing_take` has no qualifier argument.** Owner's note (2026-09-27, not in the repo): Savant's default is a cap of the top ~300 players by pitches, not a threshold. Find the real parameter live (prove it changes the row count), add it with a live test; the PR bumps the minor version (new argument) and merging releases it.
-2. `LEADERBOARD_RESEARCH.md` (Japanese, last updated 2026-02-23 for v0.3.0) describes old parameters; rewrite against current code or mark it historical.
+None open (all done 2026-12-04). Candidates if the owner wants more, not started:
+- Opt-in on-disk cache for past-season `statcast_minors` days (see "Rust decision": the only real speed lever).
+- Fill the "Data from" column in README's function tables for the rows still marked "—" (needs a live probe per function).
 
 ## Setup (every cloud session)
 ```bash
 pip install -e ".[dev]"
 pytest tests/ -q                      # unit tests; tests/live is collected but skipped
-SAVANT_LIVE=1 pytest tests/live -v    # real requests to baseballsavant.mlb.com (works from cloud: 26 passed, 2026-11-01)
+SAVANT_LIVE=1 pytest tests/live -v    # real requests to baseballsavant.mlb.com (works from cloud)
 ```
 CI: `.github/workflows/test.yml` (push/PR to `master`, Python 3.9–3.14), `.github/workflows/live.yml` (PR to `master` + Mondays 03:17 UTC, Python 3.12, `SAVANT_LIVE=1`).
 

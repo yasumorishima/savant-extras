@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
+### Added
+
+- `swing_take(year, player_type, min_pitches="q")` and `swing_take_range(..., min_pitches=)`: Savant's "Min. Pitches" menu, sent as `min=`. The default `"q"` is what every earlier version got: **not a threshold, but the 300 players with the most pitches**. That was exactly 300 rows in every season checked (2017–2026, batters and pitchers, measured 2026-12-04). An int keeps everyone with at least that many pitches; for 2025 batters, `10` gives 662 rows and `1500` gives 221. Anything else raises `ValueError` before any request, because Savant answers it with an HTML page.
+
+### Docs
+
+- `LEADERBOARD_RESEARCH.md` rewritten against the current code (it still described the v0.3.0 parameters). Its URL list is now checked against every module by `tests/test_research_doc.py`.
 - README: the Kaggle/Colab note no longer tells you to install pybaseball (not needed); Known Issues links this file and explains the 0.6.2 `year_to_year` guard.
 
 ## 0.6.2

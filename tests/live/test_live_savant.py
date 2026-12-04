@@ -115,3 +115,15 @@ def test_year_to_year_guard_catches_an_ignored_year():
     assert len(df) > 100
     with pytest.raises(ValueError, match="qualified in 2023"):
         _check_listed_season(df, 2023, url)
+
+
+
+def test_swing_take_qualified_is_top_300_and_min_pitches_is_a_threshold():
+    q = _no_empty_warning(swing_take, 2025)
+    assert len(q) == 300
+    low = _no_empty_warning(swing_take, 2025, min_pitches=10)
+    assert len(low) > 500
+    assert low["pitches"].min() >= 10
+    high = _no_empty_warning(swing_take, 2025, min_pitches=1500)
+    assert 0 < len(high) < 300
+    assert high["pitches"].min() >= 1500
