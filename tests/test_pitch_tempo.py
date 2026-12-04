@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras import pitch_tempo, pitch_tempo_range
 
 
@@ -69,17 +71,19 @@ class TestPitchTempo:
 
     @patch("requests.get")
     def test_empty_response_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        df = pitch_tempo(2024)
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            df = pitch_tempo(2024)
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty
 
     @patch("requests.get")
     def test_html_response_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("<!DOCTYPE html><html></html>")
-        df = pitch_tempo(2024)
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("<!DOCTYPE html><html></html>")
+            df = pitch_tempo(2024)
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty
 
 
 class TestPitchTempoRange:
@@ -111,7 +115,8 @@ class TestPitchTempoRange:
 
     @patch("requests.get")
     def test_all_empty_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        df = pitch_tempo_range(2022, 2024)
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            df = pitch_tempo_range(2022, 2024)
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty

@@ -39,3 +39,27 @@ jobs:
         env:
           SAVANT_LIVE: "1"
         run: pytest tests/live -v
+
+  # A failed weekly run means Savant changed something under a released
+  # version. Leave an issue so it is seen (and the next cloud session finds
+  # it); later failures comment on the same open issue instead of piling up.
+  report:
+    needs: live
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the live-failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Weekly Live Savant run failed"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
+              --body "The scheduled live tests against Baseball Savant failed: $RUN_URL. Savant may have changed a parameter or a column; released versions may be returning wrong or empty data."
+          fi

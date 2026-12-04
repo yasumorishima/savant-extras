@@ -4,7 +4,7 @@ Working rules for Claude Code (cloud or local). This file is the source of truth
 
 ## Session protocol (cloud)
 This project is worked on in Claude Code cloud. The owner starts a session with just 「続き」/「つづきから」.
-1. Start the session in the environment 「クラウド許可1」 (full network access). Read this file, run **Setup**, then continue from the first unfinished item in **Next tasks**.
+1. Start the session in the environment 「クラウド許可1」 (full network access). Read this file, run **Setup**, check open issues and PRs (`gh api "repos/yasumorishima/savant-extras/issues?state=open"`: a "Weekly Live Savant run failed" issue or a Dependabot PR comes first), then continue from the first unfinished item in **Next tasks**.
 2. Before ending, record what you did and what comes next **in this file** (update "Next tasks" and add a dated line to "Progress log"). This file is the only memory that survives between cloud sessions.
 3. Cloud can push only its session branch: open a PR to `master` and merge it yourself (own repo). Report the merged commit. Wait for the PR's `Tests` and `Live Savant` checks before merging.
 4. GitHub from cloud: the GitHub MCP tools were retired (seen 2026-12-03). Use `gh api` REST only (`gh pr`/`gh issue` and GraphQL are refused): open a PR with `gh api repos/yasumorishima/savant-extras/pulls --input body.json`, CI with `gh api repos/yasumorishima/savant-extras/commits/<sha>/check-runs`, merge with `gh api -X PUT repos/yasumorishima/savant-extras/pulls/<n>/merge -f merge_method=merge -f sha=<head>`. `workflow_dispatch` returns 403 from cloud, so anything on GitHub Actions must be triggered by a push / PR (both `Tests` and `Live Savant` already run on every PR). Actions runners can queue for 1–2 h before starting (PR #8, #9).
@@ -27,6 +27,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 - 2026-12-04 (cloud): owner asked that versioning be automatic. `publish.yml` now publishes on merge when `pyproject.toml`'s version is new to PyPI and creates the tag/release itself; `test_version.py` also requires a CHANGELOG section for the version. 0.6.2 (year_to_year guard + README/housekeeping) is the first release through it (PR #11).
 - 2026-12-04 (cloud): README check after 0.6.2 (owner asked). Ran every README Python example live (all OK; the COL park-factor printout still matches). Fixed: Kaggle/Colab note told users to install pybaseball, which savant-extras does not need; Known Issues now links CHANGELOG and notes the 0.6.2 `year_to_year` guard. Release rule clarified: README-only PRs do not bump.
 - 2026-12-04 (cloud): 0.7.0 — `swing_take(min_pitches=)` (Savant `min=`; live: `q` is exactly 300 rows = top 300 by pitches in every season 2017–2026, batters and pitchers; ints are thresholds; unknown values get HTML, so rejected before the request). `LEADERBOARD_RESEARCH.md` rewritten from the code; `tests/test_research_doc.py` keeps its URL list equal to every `_BASE_URL`. All Next tasks done.
+- 2026-12-04 (cloud): improvements the owner asked for (「その他改善」). Unit tests really slept (84 s) — `tests/conftest.py` now makes sleep a no-op and blocks sockets for every unit test (1 s). 25 empty-answer tests leaked `EmptySavantResponse` unchecked — now `pytest.warns`, and the warning is an error otherwise. Weekly live failure opens an issue; Dependabot for actions (monthly, grouped). Live suite 37 passed from cloud with the new config. No library code changed.
 
 ## Rust decision (measured 2026-11-28, cloud, Python 3.13, `python benchmarks/measure_split.py --minors-days 7`)
 Network = wall time inside `requests.get` (connect + whole body). Sleep = the library's own `time.sleep` between requests. Parse = total − network − sleep (decode, CSV/JSON → DataFrame, `check_season`, rename, concat, MLB-game check). Two runs back to back: run 1 hit a cold Savant cache, run 2 a warm one (same URLs).
@@ -79,7 +80,7 @@ Public PyPI library (`pip install savant-extras`, MIT) that wraps Baseball Savan
 2. **Empty answers warn, never pass silently**: parse through `parse_savant_csv()` so HTML / header-only CSV emits `EmptySavantResponse`.
 3. **Minors**: Savant Statcast search needs `minors=true&hfLevel=AAA|` (sent as `hfLevel=AAA%7C`); without `minors=true`, `hfLevel` is ignored and MLB data comes back. `statcast_minors()` also raises if a returned game is MLB vs MLB — keep that.
 4. **Do not impersonate a browser.** Send no browser User-Agent (FanGraphs challenges exactly that). The FanGraphs functions are expected to get 403 from datacenter addresses (GitHub runners, and presumably cloud); do not work around it, and do not count that 403 as a library bug.
-5. **Unit tests must not hit the network** (patch `requests.get`, `time.sleep`, `pandas.read_html` directly — older patch targets broke 3.9/3.10). Live checks go in `tests/live/` behind `SAVANT_LIVE=1`.
+5. **Unit tests must not hit the network** (patch `requests.get`, `time.sleep`, `pandas.read_html` directly — older patch targets broke 3.9/3.10). `tests/conftest.py` enforces it for every unit test (no-op `time.sleep`, `socket.connect` raises); an expected empty answer must be asserted with `pytest.warns(EmptySavantResponse)` (it is an error otherwise, `pyproject.toml` filterwarnings). Live checks go in `tests/live/` behind `SAVANT_LIVE=1`.
 6. **Version lives in two files** (`pyproject.toml` `version =` and `savant_extras/__init__.py` `__version__`); `tests/test_version.py` compares them. Bump both plus a `CHANGELOG.md` section in one PR; merging publishes (see "Release"). Breaking changes are called out in CHANGELOG and README "Known Issues" (users re-fetch data based on it).
 7. CI must stay green on every Python `requires-python` allows (3.9–3.14). No paid services.
 
@@ -91,7 +92,7 @@ None open (all done 2026-12-04). Candidates if the owner wants more, not started
 ## Setup (every cloud session)
 ```bash
 pip install -e ".[dev]"
-pytest tests/ -q                      # unit tests; tests/live is collected but skipped
+pytest tests/ -q                      # unit tests (~1 s); tests/live is collected but skipped
 SAVANT_LIVE=1 pytest tests/live -v    # real requests to baseballsavant.mlb.com (works from cloud)
 ```
 CI: `.github/workflows/test.yml` (push/PR to `master`, Python 3.9–3.14), `.github/workflows/live.yml` (PR to `master` + Mondays 03:17 UTC, Python 3.12, `SAVANT_LIVE=1`).
@@ -105,4 +106,4 @@ CI: `.github/workflows/test.yml` (push/PR to `master`, Python 3.9–3.14), `.git
 `baseballsavant.mlb.com` (all functions except the two `*_fangraphs`), `www.fangraphs.com` (`park_factors_fangraphs*`, expect 403 from datacenter IPs), `pypi.org` (release check). Keyless. No data is committed to this repo.
 
 ## Dependabot / security
-No `.github/dependabot.yml`. Vulnerability alerts and automated security fixes are enabled; 0 open Dependabot alerts and 0 open issues/PRs (checked 2026-11-01). Actions are pinned by SHA.
+`.github/dependabot.yml` (since 2026-12-04): one grouped GitHub Actions PR a month (actions are pinned by SHA). Merge it like any PR once Tests and Live Savant pass; CI-only, so no version bump. Vulnerability alerts and automated security fixes are enabled; the alerts API is 403 from cloud (`gh api .../dependabot/alerts`, 2026-12-04), so check them on github.com. A failed weekly Live Savant run opens a "Weekly Live Savant run failed" issue (`live.yml` job `report`).

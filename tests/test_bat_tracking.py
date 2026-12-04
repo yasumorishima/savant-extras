@@ -8,6 +8,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras import bat_tracking, bat_tracking_monthly, bat_tracking_splits
 
 
@@ -88,17 +90,19 @@ class TestBatTracking:
 
     @patch("requests.get")
     def test_html_response_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("<!DOCTYPE html><html></html>")
-        df = bat_tracking("2024-04-01", "2024-04-30")
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("<!DOCTYPE html><html></html>")
+            df = bat_tracking("2024-04-01", "2024-04-30")
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty
 
     @patch("requests.get")
     def test_empty_response_returns_empty(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        df = bat_tracking("2024-04-01", "2024-04-30")
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            df = bat_tracking("2024-04-01", "2024-04-30")
+            assert isinstance(df, pd.DataFrame)
+            assert df.empty
 
     @patch("requests.get")
     def test_2024_no_warning(self, mock_get):
@@ -134,10 +138,11 @@ class TestBatTrackingMonthly:
 
     @patch("requests.get")
     def test_empty_response_handled(self, mock_get):
-        empty_csv = "id,name,side,avg_bat_speed\n"
-        mock_get.return_value = _mock_response(empty_csv)
-        df = bat_tracking_monthly(2024)
-        assert isinstance(df, pd.DataFrame)
+        with pytest.warns(EmptySavantResponse):
+            empty_csv = "id,name,side,avg_bat_speed\n"
+            mock_get.return_value = _mock_response(empty_csv)
+            df = bat_tracking_monthly(2024)
+            assert isinstance(df, pd.DataFrame)
 
     @patch("requests.get")
     def test_pre_2024_warns(self, mock_get):

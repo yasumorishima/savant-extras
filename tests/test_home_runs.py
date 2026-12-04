@@ -8,6 +8,8 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from savant_extras import EmptySavantResponse
+
 from savant_extras.home_runs import home_runs, home_runs_range
 
 SAMPLE_CSV = (
@@ -80,13 +82,15 @@ class TestHomeRuns:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert home_runs(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert home_runs(2024).empty
 
     @patch("requests.get")
     def test_html_response(self, mock_get):
-        mock_get.return_value = _mock_response("<!DOCTYPE html>")
-        assert home_runs(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("<!DOCTYPE html>")
+            assert home_runs(2024).empty
 
 
 class TestHomeRunsRange:

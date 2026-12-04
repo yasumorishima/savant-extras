@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+from savant_extras import EmptySavantResponse
+
 import re
 from unittest.mock import MagicMock, patch
 
@@ -75,13 +79,15 @@ class TestPitchMovement:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert pitch_movement(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert pitch_movement(2024).empty
 
     @patch("requests.get")
     def test_html_response(self, mock_get):
-        mock_get.return_value = _mock_response("<!DOCTYPE html>")
-        assert pitch_movement(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("<!DOCTYPE html>")
+            assert pitch_movement(2024).empty
 
 
 class TestPitchMovementRange:

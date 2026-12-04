@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+from savant_extras import EmptySavantResponse
+
 import re
 from unittest.mock import MagicMock, patch
 
@@ -58,8 +62,9 @@ class TestBasestealing:
 
     @patch("requests.get")
     def test_empty_response(self, mock_get):
-        mock_get.return_value = _mock_response("")
-        assert basestealing(2024).empty
+        with pytest.warns(EmptySavantResponse):
+            mock_get.return_value = _mock_response("")
+            assert basestealing(2024).empty
 
 
 class TestBasestealingRange:
