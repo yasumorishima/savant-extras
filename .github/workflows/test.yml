@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  # weekly as well: dependencies are not pinned, so a new pandas / requests /
+  # pytest release can break the tests with nothing merged. A failure on
+  # master opens an issue (report.yml).
+  schedule:
+    - cron: "41 4 * * 1"
 
 permissions:
   contents: read

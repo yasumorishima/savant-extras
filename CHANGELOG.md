@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Housekeeping
+
+- Any failed check on `master` now opens a GitHub issue by itself: the unit tests (after a merge, and a new weekly run that catches a dependency release breaking them), the weekly live Savant tests, and publishing to PyPI. Further failures comment on the same issue, and it closes itself when that check passes again. Replaces the live-only issue added in 0.8.0.
+
 ## 0.8.0
 
 ### Added

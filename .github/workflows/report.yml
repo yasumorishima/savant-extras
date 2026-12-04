@@ -1,0 +1,43 @@
+name: Report failures
+
+# Any failed check on master (a merge, the weekly schedules, a publish) opens
+# an issue, and the next passing run closes it. Pull requests are excluded:
+# their checks are already on the PR page. Logic: .github/scripts/report_run.py
+# (unit-tested in tests/test_report_run.py).
+#
+# The names below must equal each workflow's `name:`; tests/test_report_run.py
+# checks that, because a misspelt name here makes the trigger silently never fire.
+on:
+  workflow_run:
+    workflows: ["Tests", "Live Savant", "Publish to PyPI"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  report:
+    if: >-
+      github.event.workflow_run.event != 'pull_request' &&
+      (github.event.workflow_run.head_branch == 'master' || github.event.workflow_run.event == 'release') &&
+      contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      # workflow_run always checks out the default branch, never the PR's code
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 .github/scripts/report_run.py
