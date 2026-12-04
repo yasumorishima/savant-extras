@@ -1,8 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
-No change to the library code.
+### Added
+
+- `statcast_minors(..., cache_dir=None)`: opt-in on-disk cache. Pass a folder and every day of a finished season (any year before the current one) is stored there as Savant's CSV after its first download; later calls read it back with no request and no `sleep`. Current-season days are always downloaded and never stored, since Savant can still correct them, and error pages are never stored. The major-league-game check runs on cached days too. Measured from cloud on 2026-12-04 for 2024-06-10..16 (27,749 pitches): 69.0 s without the cache, 10.0 s for the run that fills it, 0.22 s afterwards, 17 MB on disk. Without `cache_dir` nothing changes.
+
+### Docs
+
+- README: every function now shows the first season it has data for ("Data from"). The 11 rows marked "—" were probed live season by season from 2008 on 2026-12-04. Two to note: `batted_ball` and `swing_take` go back to 2008 (pre-Statcast pitch tracking), and `catcher_stance` returns catchers from 2008 but its stance columns are empty before 2020.
+
+### Housekeeping
 
 - Unit tests no longer really sleep or reach the network: `tests/conftest.py` does it for every unit test (the suite went from 84 s to 1 s; about a dozen tests had been sleeping between seasons).
 - An `EmptySavantResponse` in a unit test is now an error unless the test expects it with `pytest.warns`; the 25 empty-answer tests now assert the warning instead of leaking it.

@@ -33,8 +33,11 @@ Double-A returned no rows.
 from __future__ import annotations
 
 import datetime as dt
+import os
 import time
 import warnings
+from pathlib import Path
+from typing import Optional, Union
 
 import pandas as pd
 import requests
@@ -52,6 +55,28 @@ _BASE_URL = (
 _LEVELS = ("AAA", "A")
 _ROW_CAP = 25000  # Savant truncates a single search at this many rows
 _RETRIES = 3
+# Bump when the URL or what is stored changes, so old cache files are not read.
+_CACHE_VERSION = "v1"
+
+
+def _today() -> dt.date:
+    return dt.date.today()
+
+
+def _cache_path(cache_dir, level, player_type, game_type, day: dt.date) -> Path:
+    return (
+        Path(cache_dir).expanduser()
+        / "statcast_minors"
+        / _CACHE_VERSION
+        / f"{level}_{player_type}_{game_type}_{day.isoformat()}.csv"
+    )
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def _get(url: str) -> requests.Response:
@@ -89,6 +114,7 @@ def statcast_minors(
     player_type: str = "pitcher",
     game_type: str = "R",
     sleep: float = 1.0,
+    cache_dir: Optional[Union[str, "os.PathLike[str]"]] = None,
 ) -> pd.DataFrame:
     """
     Retrieve pitch-by-pitch minor-league Statcast for a date range.
@@ -110,6 +136,14 @@ def statcast_minors(
         Savant game type code (``"R"`` regular season).
     sleep : float, default ``1.0``
         Seconds between daily requests.
+    cache_dir : str or path-like, optional
+        Off by default. Given a folder, each day of a **finished season**
+        (any year before the current one) is kept there as Savant's CSV
+        after its first download, and read from disk on later calls, with
+        no request and no ``sleep``. Days of the current season are always
+        downloaded and never stored, because Savant can still correct them.
+        Error pages are never stored. Files go to
+        ``<cache_dir>/statcast_minors/v1/``; delete that folder to refetch.
 
     Returns
     -------
@@ -137,10 +171,10 @@ def statcast_minors(
         raise ValueError(f"date range spans seasons {sorted(seasons)}; split it")
     season = seasons.pop()
 
+    cacheable = cache_dir is not None and season < _today().year
     frames = []
-    for i, day in enumerate(days):
-        if i > 0:
-            time.sleep(sleep)
+    requested = False
+    for day in days:
         url = _BASE_URL.format(
             game_type=game_type,
             season=season,
@@ -148,7 +182,20 @@ def statcast_minors(
             player_type=player_type,
             day=day.isoformat(),
         )
-        text = _get(url).content.decode("utf-8")
+        path = (
+            _cache_path(cache_dir, level, player_type, game_type, day)
+            if cacheable
+            else None
+        )
+        if path is not None and path.is_file():
+            text = path.read_text(encoding="utf-8")
+        else:
+            if requested:
+                time.sleep(sleep)
+            requested = True
+            text = _get(url).content.decode("utf-8")
+            if path is not None and text.strip() and not text.lstrip().startswith("<"):
+                _write_atomic(path, text)
         body = text.strip()
         if not body or body.startswith("<"):
             # an error page, not an off day: say so and carry on

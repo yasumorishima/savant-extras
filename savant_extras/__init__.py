@@ -109,4 +109,4 @@ __all__ = [
     "year_to_year",
 ]
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"

@@ -3,6 +3,10 @@ Catcher stance leaderboard functions.
 
 One-knee vs traditional stance metrics: framing, blocking, throwing.
 pybaseball does not support this leaderboard.
+
+Stance is tracked from 2020. Seasons 2008-2019 still return catchers, but
+the stance columns (``knee_down_pct``, ``one_knee_calledstr_pct``, ...) are
+empty and the one-knee/other run values are 0 (measured 2026-12-04).
 """
 
 from __future__ import annotations

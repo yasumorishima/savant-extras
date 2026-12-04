@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import sys
 import warnings
 from unittest.mock import MagicMock, patch
 
@@ -199,3 +201,86 @@ class TestStatcastMinors:
     def test_bad_arguments(self, kw):
         with pytest.raises(ValueError):
             statcast_minors("2025-06-10", "2025-06-10", **kw)
+
+
+class TestStatcastMinorsCache:
+    """cache_dir: past-season days are stored once and read back offline."""
+
+    @patch("time.sleep")
+    @patch("requests.get")
+    def test_second_call_reads_disk_without_request_or_sleep(self, get, sleep, tmp_path):
+        get.side_effect = [_resp(_sc(n=2)), _resp(SC_HEAD), _resp(_sc(day="2025-06-12", n=4))]
+        first = statcast_minors("2025-06-10", "2025-06-12", cache_dir=tmp_path)
+        assert get.call_count == 3 and sleep.call_count == 2
+        files = sorted(p.name for p in tmp_path.rglob("*.csv"))
+        # the off day (header only) is stored too: it will not change either
+        assert files == [f"AAA_pitcher_R_2025-06-1{d}.csv" for d in (0, 1, 2)]
+
+        get.reset_mock(side_effect=True)
+        get.side_effect = AssertionError("no request expected")
+        sleep.reset_mock()
+        second = statcast_minors("2025-06-10", "2025-06-12", cache_dir=tmp_path)
+        assert sleep.call_count == 0
+        pd.testing.assert_frame_equal(first, second)
+
+    @patch("time.sleep")
+    @patch("requests.get")
+    def test_only_missing_days_are_fetched(self, get, sleep, tmp_path):
+        get.return_value = _resp(_sc(n=1))
+        statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+        get.reset_mock()
+        sleep.reset_mock()
+        get.return_value = _resp(_sc(day="2025-06-11", n=5))
+        df = statcast_minors("2025-06-10", "2025-06-11", cache_dir=tmp_path)
+        assert get.call_count == 1
+        assert "game_date_gt=2025-06-11" in get.call_args[0][0]
+        assert sleep.call_count == 0  # one request: nothing to wait between
+        assert len(df) == 6
+
+    @patch.object(
+        sys.modules["savant_extras.statcast_minors"],
+        "_today",
+        return_value=dt.date(2025, 9, 1),
+    )
+    @patch("requests.get")
+    def test_current_season_is_never_stored(self, get, _today, tmp_path):
+        get.return_value = _resp(_sc(n=2))
+        statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+        statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+        assert get.call_count == 2
+        assert not list(tmp_path.rglob("*.csv"))
+
+    @patch("time.sleep")
+    @patch("requests.get")
+    def test_error_page_is_not_stored(self, get, _sleep, tmp_path):
+        get.return_value = _resp("<html><body>error</body></html>")
+        with pytest.warns(EmptySavantResponse):
+            statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+        assert not list(tmp_path.rglob("*.csv"))
+        get.return_value = _resp(_sc(n=3))
+        assert len(statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)) == 3
+
+    @patch("requests.get")
+    def test_key_includes_level_and_player_type(self, get, tmp_path):
+        get.return_value = _resp(_sc(n=1))
+        statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+        statcast_minors("2025-06-10", "2025-06-10", player_type="batter", cache_dir=tmp_path)
+        statcast_minors("2025-06-10", "2025-06-10", level="A", cache_dir=tmp_path)
+        assert get.call_count == 3
+        assert len(list(tmp_path.rglob("*.csv"))) == 3
+
+    @patch("requests.get")
+    def test_major_league_check_still_runs_on_cached_days(self, get, tmp_path):
+        path = tmp_path / "statcast_minors" / "v1" / "AAA_pitcher_R_2025-06-10.csv"
+        path.parent.mkdir(parents=True)
+        path.write_text(_sc(home="COL", away="AZ", pk=777001), encoding="utf-8")
+        with pytest.raises(ValueError, match="major-league"):
+            statcast_minors("2025-06-10", "2025-06-10", cache_dir=tmp_path)
+        get.assert_not_called()
+
+    @patch("requests.get")
+    def test_off_by_default(self, get, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        get.return_value = _resp(_sc(n=1))
+        statcast_minors("2025-06-10", "2025-06-10")
+        assert not list(tmp_path.rglob("*"))

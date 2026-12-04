@@ -103,6 +103,7 @@ df = catcher_throwing(2024)
 ## All Functions
 
 Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` variant for multi-season queries (adds a `year` column).
+"Data from" is the first season Savant returned rows for, probed season by season from 2008 on 2026-12-04; an earlier season returns no rows.
 
 ### Batting
 
@@ -111,9 +112,9 @@ Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` vari
 | `bat_tracking(start_date, end_date)` | 2024+ | Bat speed, attack angle, swing tilt (custom date range) |
 | `bat_tracking_monthly(year)` | 2024+ | Monthly bat tracking (Apr–Oct) |
 | `bat_tracking_splits(year)` | 2024+ | First-half / second-half splits |
-| `batted_ball(year)` | — | GB/FB/LD rates, pull/oppo splits |
-| `home_runs(year, player_type="batter", category="adj_xhr")` | — | HRs hit (`batter`) or allowed (`pitcher`), xHR, no-doubters |
-| `swing_take(year, player_type="batter", min_pitches="q")` | — | Run values by zone (heart/shadow/chase/waste). `"q"` is the 300 players with the most pitches (not a threshold); an int such as `min_pitches=10` keeps everyone at or above it. Returned no rows through 0.5.0 — fixed in 0.6.0 |
+| `batted_ball(year)` | 2008+ | GB/FB/LD rates, pull/oppo splits |
+| `home_runs(year, player_type="batter", category="adj_xhr")` | 2016+ | HRs hit (`batter`) or allowed (`pitcher`), xHR, no-doubters |
+| `swing_take(year, player_type="batter", min_pitches="q")` | 2008+ | Run values by zone (heart/shadow/chase/waste). `"q"` is the 300 players with the most pitches (not a threshold); an int such as `min_pitches=10` keeps everyone at or above it. Returned no rows through 0.5.0 — fixed in 0.6.0 |
 | `year_to_year(year, player_type="batter", stat="xwoba")` | 2015+ | A stat (xwOBA by default) for every season since 2015, for the players qualified in `year`. `year_to_year(2026)` was empty on 2026-12-04; `year_to_year(2025)` already carries a 2026 column |
 
 ### ABS challenges & minor leagues (new in 0.6.0)
@@ -122,7 +123,7 @@ Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` vari
 |---|---|---|
 | `abs_challenges(year, level="mlb", challenge_type="batter")` | MLB 2026+ / AAA 2025+ | ABS challenge results vs. expected overturn rate, with run values and the MLBAM `player_id` (the site CSV export has neither); `challenge_type` is `batter`, `pitcher` or `catcher` |
 | `abs_challenges_range(start, end, ...)` | same | One request per season, concatenated |
-| `statcast_minors(start_date, end_date, level="AAA")` | AAA 2023+ | Pitch-level Statcast for Triple-A (ball flight and `arm_angle`; no bat tracking in the minors) |
+| `statcast_minors(start_date, end_date, level="AAA", cache_dir=None)` | AAA 2023+ | Pitch-level Statcast for Triple-A (ball flight and `arm_angle`; no bat tracking in the minors). `cache_dir="..."` keeps finished-season days on disk so a rerun skips the download |
 
 ```python
 from savant_extras import abs_challenges, statcast_minors
@@ -133,33 +134,38 @@ mlb = abs_challenges(2026)
 
 # One week of Triple-A pitches
 pitches = statcast_minors("2025-06-01", "2025-06-07")
+
+# Same week again, but keep each day on disk: the second run makes no requests
+pitches = statcast_minors("2025-06-01", "2025-06-07", cache_dir="savant_cache")
 ```
+
+`cache_dir` is off unless you pass it. It stores only days of seasons that are over (before the current year), never an error page, as Savant's CSV under `<cache_dir>/statcast_minors/v1/` (about 2.5 MB per Triple-A day, so roughly 450 MB for a season). For a 2024 week measured on 2026-12-04: 69 s without the cache, 10 s for the run that fills it, 0.2 s for every run after. Delete the folder to download again.
 
 ### Pitching
 
 | Function | Data from | Description |
 |---|---|---|
 | `pitch_tempo(year)` | 2010+ | Pace metrics (median seconds, hot/warm/cold) |
-| `pitch_movement(year, pitch_type="FF")` | — | Horizontal/vertical break for one pitch type |
-| `pitcher_arm_angle(year)` | — | Release point angles and positions |
-| `running_game(year)` | — | Pitcher running game (pickoffs, CS above avg) |
+| `pitch_movement(year, pitch_type="FF")` | 2015+ | Horizontal/vertical break for one pitch type |
+| `pitcher_arm_angle(year)` | 2020+ | Release point angles and positions |
+| `running_game(year)` | 2016+ | Pitcher running game (pickoffs, CS above avg) |
 | `timer_infractions(year)` | 2023+ | Pitch clock violations |
 
 ### Catching
 
 | Function | Data from | Description |
 |---|---|---|
-| `catcher_blocking(year)` | — | Blocks above average, PB/WP prevention |
-| `catcher_throwing(year)` | — | Pop time, exchange time, CS rate, arm strength |
-| `catcher_stance(year)` | — | One-knee vs traditional: framing, blocking, throwing |
+| `catcher_blocking(year)` | 2018+ | Blocks above average, PB/WP prevention |
+| `catcher_throwing(year)` | 2016+ | Pop time, exchange time, CS rate, arm strength |
+| `catcher_stance(year)` | 2020+ (stance columns; 2008–2019 rows have them empty) | One-knee vs traditional: framing, blocking, throwing |
 
 ### Baserunning & Fielding
 
 | Function | Data from | Description |
 |---|---|---|
 | `arm_strength(year, position="")` | 2020+ | Fielder throw speed; `position` keeps fielders measured there |
-| `baserunning(year)` | — | Total baserunning run value (XB + SB) |
-| `basestealing(year)` | — | Stolen base run value, lead distances |
+| `baserunning(year)` | 2016+ | Total baserunning run value (XB + SB) |
+| `basestealing(year)` | 2016+ | Stolen base run value, lead distances |
 
 ### Park Factors
 

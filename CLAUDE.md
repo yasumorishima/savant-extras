@@ -28,6 +28,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 - 2026-12-04 (cloud): README check after 0.6.2 (owner asked). Ran every README Python example live (all OK; the COL park-factor printout still matches). Fixed: Kaggle/Colab note told users to install pybaseball, which savant-extras does not need; Known Issues now links CHANGELOG and notes the 0.6.2 `year_to_year` guard. Release rule clarified: README-only PRs do not bump.
 - 2026-12-04 (cloud): 0.7.0 — `swing_take(min_pitches=)` (Savant `min=`; live: `q` is exactly 300 rows = top 300 by pitches in every season 2017–2026, batters and pitchers; ints are thresholds; unknown values get HTML, so rejected before the request). `LEADERBOARD_RESEARCH.md` rewritten from the code; `tests/test_research_doc.py` keeps its URL list equal to every `_BASE_URL`. All Next tasks done.
 - 2026-12-04 (cloud): improvements the owner asked for (「その他改善」). Unit tests really slept (84 s) — `tests/conftest.py` now makes sleep a no-op and blocks sockets for every unit test (1 s). 25 empty-answer tests leaked `EmptySavantResponse` unchecked — now `pytest.warns`, and the warning is an error otherwise. Weekly live failure opens an issue; Dependabot for actions (monthly, grouped). Live suite 37 passed from cloud with the new config. No library code changed.
+- 2026-12-04 (cloud): Dependabot PR #15 (checkout v7.0.1, setup-python v7.1.0, pypi-publish) merged after Tests + Live Savant success (8ab9f66). 0.8.0 — `statcast_minors(cache_dir=)`: opt-in disk cache of finished-season days only (year < today's year), raw CSV under `<cache_dir>/statcast_minors/v1/`, error pages never stored, no sleep before cached days; bump `_CACHE_VERSION` if the URL or stored form changes. Measured from cloud, 2024-06-10..16 (27,749 rows): 69.0 s no cache / 10.0 s filling / 0.22 s cached, 17 MB. README "Data from" filled by a live probe 2008–2026 per function (`batted_ball`, `swing_take` 2008+; `pitch_movement` 2015+; `home_runs`, `running_game`, `catcher_throwing`, `baserunning`, `basestealing` 2016+; `catcher_blocking` 2018+; `pitcher_arm_angle` 2020+; `catcher_stance` rows from 2008 but stance columns empty before 2020).
 
 ## Rust decision (measured 2026-11-28, cloud, Python 3.13, `python benchmarks/measure_split.py --minors-days 7`)
 Network = wall time inside `requests.get` (connect + whole body). Sleep = the library's own `time.sleep` between requests. Parse = total − network − sleep (decode, CSV/JSON → DataFrame, `check_season`, rename, concat, MLB-game check). Two runs back to back: run 1 hit a cold Savant cache, run 2 a warm one (same URLs).
@@ -85,9 +86,7 @@ Public PyPI library (`pip install savant-extras`, MIT) that wraps Baseball Savan
 7. CI must stay green on every Python `requires-python` allows (3.9–3.14). No paid services.
 
 ## Next tasks (in order)
-None open (all done 2026-12-04). Candidates if the owner wants more, not started:
-- Opt-in on-disk cache for past-season `statcast_minors` days (see "Rust decision": the only real speed lever).
-- Fill the "Data from" column in README's function tables for the rows still marked "—" (needs a live probe per function).
+None open (all done 2026-12-04, including both former candidates: `statcast_minors(cache_dir=)` in 0.8.0 and README "Data from"). Ask the owner before starting anything new.
 
 ## Setup (every cloud session)
 ```bash
