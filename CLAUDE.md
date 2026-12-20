@@ -107,3 +107,9 @@ CI: `.github/workflows/test.yml` (push/PR to `master` + Mondays 04:41 UTC, Pytho
 
 ## Dependabot / security
 `.github/dependabot.yml` (since 2026-12-04): one grouped GitHub Actions PR a month (actions are pinned by SHA). Merge it like any PR once Tests and Live Savant pass; CI-only, so no version bump. Vulnerability alerts and automated security fixes are enabled; the alerts API is 403 from cloud (`gh api .../dependabot/alerts`, 2026-12-04), so check them on github.com. A failed `Tests`, `Live Savant` or `Publish to PyPI` run on master (push, weekly schedule, release; not PRs) opens or comments on `[auto] <workflow> failed on master`, and the next passing run closes it (`report.yml` + `.github/scripts/report_run.py`, unit-tested in `tests/test_report_run.py`, which also checks the trigger names equal each workflow's `name:`). `workflow_run` fires only from the copy on master, so its write path cannot run in a PR. GitHub turns off schedules after 60 days without repo activity; the monthly Dependabot merge keeps them on.
+
+## 一時ファイルの置き方（2026-12-20）
+
+- 一時ファイル（確認用スクリプト・画面写真・ログ・PR の本文の下書き）はリポジトリに置かず、セッションの一時フォルダ（クラウドは scratchpad、ローカルは決めた作業用フォルダ）に置く。
+- 一時フォルダの直下にはファイルを置かない。`tasks/<作業名>/` を作り、その中だけに置く。何度も使う道具は `bin/`、終わった作業は `archive/` に移す。
+- 一時フォルダの `README.md` にこの決まりを書いておき、作業の前に読む。
