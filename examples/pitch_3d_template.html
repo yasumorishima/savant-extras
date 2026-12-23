@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitches in 3D</title>
+<meta name="claude:search" content="An interactive 3D view of every pitch one pitcher threw in a day, drawn on a night ballpark. Drag to rotate, switch between stands, catcher, pitcher, side and overhead views, pick up to three pitch types to compare, and play the pitches in slow motion as if all released together. Pitch tracking, trajectory viewer, Statcast.">
+<style>
+:root{color-scheme:dark;--bg:#0c1713;--panel:#13241f;--ink:#f3f1e7;--dim:#b3c0b8;--line:#3a5147}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column}
+header{padding:16px 20px 12px}
+h1{margin:0;font-size:clamp(26px,4.4vw,42px);line-height:1.05;font-weight:700;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--dim);max-width:80ch}
+#stage{position:relative;flex:1 1 auto;min-height:300px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas:active{cursor:grabbing}
+canvas:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+#tip{position:absolute;pointer-events:none;background:#000c;padding:6px 10px;border-radius:4px;font-size:14px;white-space:nowrap}
+footer{background:var(--panel);padding:12px 20px 14px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{background:#1e362f}
+button[aria-pressed=true]{background:#28453c;border-color:var(--dim)}
+#types button{text-align:left;display:flex;gap:9px;align-items:center;line-height:1.2}
+#types i{width:14px;height:14px;border-radius:50%;flex:none;background:#7d8b84}
+#types small{display:block;color:var(--dim);font-size:13px}
+#play{min-width:142px;background:var(--ink);color:#0c1713;font-weight:600}
+#play:hover{background:#fff}
+#time{flex:1 1 90px;height:44px;accent-color:var(--ink)}
+output{font-variant-numeric:tabular-nums;min-width:4em}
+#note{margin:0;color:var(--dim);font-size:13px;max-width:110ch}
+@media(max-width:600px){header{padding:12px 16px 8px}footer{padding:10px 16px}button{padding:4px 11px;font-size:14px}#types,#views{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-right:16px}#types button,#views button{flex:none}}
+@media(max-height:760px){header p{font-size:14px}}
+</style></head><body>
+<header><h1 id="title"></h1><p id="lead"></p></header>
+<div id="stage"><canvas id="c" tabindex="0" role="img" aria-label="3D pitch paths. Arrow keys rotate, plus and minus zoom."></canvas><div id="tip" hidden></div></div>
+<footer>
+<div class="row"><button id="play">Play 8× slower</button><input id="time" type="range" min="0" max="1" step="0.001" value="1" aria-label="Time since release"><output id="clock" for="time"></output></div>
+<div class="row" id="types" role="group" aria-label="Pitch types to colour, up to three"></div>
+<div class="row" id="views" role="group" aria-label="Camera"></div>
+<p id="note">Drag to rotate, scroll or pinch to zoom, point at or tap a path for its details. Play shows all pitches as if released at the same moment. The box is the average strike zone of the batters faced. Paths come from Statcast's constant-acceleration fit, so small late flutter is not shown. The mound's height is left out. Data: Baseball Savant via savant-extras.</p>
+</footer>
+<script>
+{
+const D = /*DATA*/null;
+const COLORS = ['#d28e05', '#4a9bf5', '#e0508f'], GREY = '#8d9b94';
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const P = D.pitches.map(([k, mph, res, T, x0, vx, ax, y0, vy, ay, z0, vz, az]) =>
+  ({k, mph, res, T, at: t => [x0 + vx*t + ax*t*t/2, y0 + vy*t + ay*t*t/2, z0 + vz*t + az*t*t/2]}));
+for (const p of P) p.pts = Array.from({length: 33}, (_, i) => p.at(p.T*i/32));
+const mean = a => a.reduce((s, v) => s + v, 0)/a.length;
+const S = D.types.map((name, k) => {
+  const a = P.filter(p => p.k === k);
+  return {k, name, n: a.length, mph: mean(a.map(p => p.mph)), T: mean(a.map(p => p.T)), a};
+});
+const TMAX = Math.max(...P.map(p => p.T));
+
+// Colour stays with a pitch type while it is picked; at most three at once.
+// The page opens on the slowest and the fastest type, leaving out types thrown once or twice.
+const often = S.filter(s => s.n >= 3), pool = often.length ? often : S;
+const slow = pool.reduce((a, b) => b.mph < a.mph ? b : a), fast = pool.reduce((a, b) => b.mph > a.mph ? b : a);
+const slots = [slow.k, fast.k === slow.k ? null : fast.k, null];
+const color = k => { const i = slots.indexOf(k); return i < 0 ? null : COLORS[i]; };
+
+$('title').textContent = `${D.pitcher}: ${P.length} ${P.length === 1 ? 'pitch' : 'pitches'} in 3D`;
+{
+  let s = D.date + (D.untracked ? ` (${D.untracked} more not tracked). ` : '. ');
+  const left = mean(slow.a.map(p => p.at(Math.min(fast.T, p.T))[1])) - 17/24;
+  if (left >= 1.5) s += `Released at the same moment, the average ${fast.name.toLowerCase()} (${fast.mph.toFixed(0)} mph) reaches the plate ` +
+    `while the average ${slow.name.toLowerCase()} (${slow.mph.toFixed(0)} mph) still has ${left.toFixed(0)} feet to go.`;
+  $('lead').textContent = s;
+}
+
+// ---- camera: orbits a target; x = catcher's right, y = toward the mound, z = up
+const VIEWS = {
+  'Stands': {t: [0, 21, 3.2], yaw: -.55, pitch: .2, d: 46, z: 1.1},
+  'Catcher': {t: [0, 2, 2.6], yaw: 0, pitch: .06, d: 13, z: 1.1},
+  'Pitcher': {t: [0, 5, 3.6], yaw: Math.PI, pitch: .055, d: 61, z: 3},
+  'Side': {t: [0, 29, 4], yaw: -Math.PI/2, pitch: .03, d: 60, z: 1},
+  'Above': {t: [0, 29, 0], yaw: -Math.PI/2, pitch: 1.5, d: 62, z: 1},
+};
+let cam = {...VIEWS['Stands'], t: [...VIEWS['Stands'].t]}, view = 'Stands';
+let W, H, F, B, now = TMAX, playing = false, hover = null, tween = null;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+function basis() {
+  const {yaw, pitch, d, t} = cam, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const f = [sy*cp, cy*cp, -sp];
+  const near = Math.max(0, Math.min(1, (40-d)/25));     // zooming in closes in on the plate
+  B = {f, r: [cy, -sy, 0], u: [sy*sp, cy*sp, cp], o: t.map((v, i) => v + ([0, 1, 2.5][i]-v)*near - f[i]*d)};
+}
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const toCam = p => { const q = [p[0]-B.o[0], p[1]-B.o[1], p[2]-B.o[2]]; return [dot(q, B.r), dot(q, B.u), dot(q, B.f)]; };
+const scr = c => [W/2 + F*cam.z*c[0]/c[2], H/2 - F*cam.z*c[1]/c[2]];
+const NEAR = .4;
+function poly(pts, fill, stroke, w) {           // clip to the near plane, then draw
+  const c = pts.map(toCam), out = [];
+  c.forEach((a, i) => {
+    const b = c[(i+1) % c.length];
+    if (a[2] > NEAR) out.push(a);
+    if ((a[2] > NEAR) !== (b[2] > NEAR)) { const s = (NEAR-a[2])/(b[2]-a[2]); out.push(a.map((v, j) => v + s*(b[j]-v))); }
+  });
+  if (out.length < 3) return;
+  g.beginPath(); out.forEach((q, i) => { const [x, y] = scr(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = w || 1; g.stroke(); }
+}
+function line(pts, col, w, alpha = 1) {
+  g.beginPath(); let on = false;
+  for (const p of pts) { const c = toCam(p); if (c[2] < NEAR) { on = false; continue; } const [x, y] = scr(c); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; }
+  g.strokeStyle = col; g.lineWidth = w; g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1;
+}
+const disc = (x, y, r) => Array.from({length: 48}, (_, i) => [x + r*Math.cos(i*Math.PI/24), y + r*Math.sin(i*Math.PI/24), 0]);
+const rect = (x1, y1, x2, y2) => [[x1, y1, 0], [x2, y1, 0], [x2, y2, 0], [x1, y2, 0]];
+
+function field() {
+  g.fillStyle = '#0c1713'; g.fillRect(0, 0, W, H);
+  for (let y = -30; y < 150; y += 10) poly(rect(-90, y, 90, y+10.05), (y/10) & 1 ? '#17382a' : '#143225');
+  poly(disc(0, 0, 13), '#4a3527'); poly(disc(0, 59, 9), '#4a3527');
+  const chalk = '#d9d6c8';
+  for (const s of [-1, 1]) {
+    poly(rect(s*1.21, -2.3, s*5.21, 3.7), null, chalk, 1.2);
+    poly([[s*5.6, 5.6, 0], [s*5.85, 5.6, 0], [s*85.25, 85, 0], [s*85, 85, 0]], chalk);
+  }
+  poly([[0, 0, 0], [.708, .708, 0], [.708, 1.417, 0], [-.708, 1.417, 0], [-.708, .708, 0]], '#f3f1e7');
+  poly(rect(-1, 60.5, 1, 61), '#f3f1e7');
+}
+function zone() {
+  const [b, t] = D.zone, y = 17/24, h = .708, r = (x1, z1, x2, z2) => [[x1, y, z1], [x2, y, z1], [x2, y, z2], [x1, y, z2]];
+  for (const i of [1, 2]) {
+    line([[-h+i*2*h/3, y, b], [-h+i*2*h/3, y, t]], '#f3f1e7', 1, .35);
+    line([[-h, y, b+i*(t-b)/3], [h, y, b+i*(t-b)/3]], '#f3f1e7', 1, .35);
+  }
+  poly(r(-h, b, h, t), null, '#f3f1e7', 2);
+}
+function draw() {
+  basis(); field();
+  const list = P.map(p => ({p, c: color(p.k)})).sort((a, b) => !!a.c - !!b.c);
+  const picked = list.some(e => e.c);
+  if (B.o[1] > 0) zone();
+  for (const {p, c} of list) {
+    const n = Math.min(1, now/p.T), hot = p === hover;
+    if (n < 1) line(p.pts, c || GREY, 1, c ? .13 : .05);
+    const m = Math.floor(n*32), seg = p.pts.slice(0, m+1); if (n < 1) seg.push(p.at(now));
+    line(seg, hot ? '#fff' : c || GREY, hot ? 3 : c ? 1.6 : 1, hot ? 1 : c ? .62 : picked ? .2 : .4);
+  }
+  const balls = list.map(e => ({...e, q: e.p.at(Math.min(now, e.p.T))}));
+  if (now < TMAX) for (const {q} of balls) poly(disc(q[0], q[1], .13), 'rgba(0,0,0,.35)');
+  if (B.o[1] <= 0) zone();
+  for (const e of balls) e.v = toCam(e.q);
+  balls.sort((a, b) => b.v[2] - a.v[2]);
+  for (const {p, c, v} of balls) {
+    if (v[2] < NEAR) continue;
+    const [x, y] = scr(v), r = Math.max(c ? 3 : 2, F*cam.z*.121/v[2]);
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.globalAlpha = c || p === hover ? 1 : .45;
+    g.fillStyle = p === hover ? '#fff' : c || GREY; g.fill();
+    g.strokeStyle = '#0c1713'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
+  }
+  $('time').value = now/TMAX;
+  $('clock').textContent = `${now.toFixed(3)} s`;
+}
+let queued = false;
+const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
+
+function size() {
+  const r = $('stage').getBoundingClientRect(), k = devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = W*k; cv.height = H*k; g.setTransform(k, 0, 0, k, 0, 0);
+  F = Math.min(W*.8, H*1.75); draw();
+}
+
+// ---- controls
+function press() {
+  [...$('types').children].forEach(b => { const c = color(+b.dataset.k); b.setAttribute('aria-pressed', !!c); b.firstChild.style.background = c || ''; });
+  [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === view));
+}
+for (const s of [...S].sort((a, b) => !!color(b.k) - !!color(a.k))) {
+  const b = document.createElement('button'), i = document.createElement('i'), d = document.createElement('span'), m = document.createElement('small');
+  b.dataset.k = s.k; d.textContent = s.name; m.textContent = `${s.n} at ${s.mph.toFixed(1)} mph`; d.append(m); b.append(i, d);
+  b.onclick = () => {
+    const at = slots.indexOf(s.k);
+    if (at >= 0) slots[at] = null;
+    else { const free = slots.indexOf(null); slots[free < 0 ? 2 : free] = s.k; }
+    press(); redraw();
+  };
+  $('types').append(b);
+}
+function go(name, instant) {
+  view = name; press();
+  const to = VIEWS[name], from = {t: [...cam.t], yaw: cam.yaw, pitch: cam.pitch, d: cam.d, z: cam.z}, start = performance.now();
+  const turn = Math.atan2(Math.sin(to.yaw-from.yaw), Math.cos(to.yaw-from.yaw));
+  const set = s => { const m = (a, b) => a + (b-a)*s; cam = {t: from.t.map((v, i) => m(v, to.t[i])), yaw: from.yaw + turn*s, pitch: m(from.pitch, to.pitch), d: m(from.d, to.d), z: m(from.z, to.z)}; draw(); };
+  const id = tween = {};
+  if (instant || calm) return set(1);
+  (function step() { if (tween !== id) return; const s = Math.min(1, (performance.now()-start)/700); set(s*s*(3-2*s)); if (s < 1) requestAnimationFrame(step); })();
+}
+for (const v of Object.keys(VIEWS)) { const b = document.createElement('button'); b.textContent = v; b.onclick = () => go(v); $('views').append(b); }
+
+const SLOW = 8;                                   // times slower than real life
+function play(on) {
+  playing = on; $('play').textContent = on ? 'Pause' : `Play ${SLOW}× slower`;
+  if (!on) return;
+  if (now >= TMAX) now = 0;
+  let last = performance.now();
+  requestAnimationFrame(function step(t) {
+    if (!playing) return;
+    now = Math.min(TMAX, now + Math.max(0, t-last)/1000/SLOW); last = t; draw();
+    now < TMAX ? requestAnimationFrame(step) : play(false);
+  });
+}
+$('play').onclick = () => play(!playing);
+$('time').oninput = e => { const v = e.target.value*TMAX; play(false); now = v; redraw(); };
+
+const free = () => { tween = null; view = ''; press(); redraw(); };
+const spin = (dx, dy) => { cam.yaw += dx; cam.pitch = Math.max(.01, Math.min(1.55, cam.pitch + dy)); free(); };
+const zoom = k => { cam.d = Math.max(6, Math.min(110, cam.d*k)); free(); };
+const touch = new Map();
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.offsetX, e.offsetY]); find(e); };
+cv.onpointerup = cv.onpointercancel = e => touch.delete(e.pointerId);
+cv.onpointermove = e => {
+  const a = touch.get(e.pointerId), b = [e.offsetX, e.offsetY];
+  if (!a) return find(e);
+  if (touch.size === 1) spin((b[0]-a[0])*.006, (b[1]-a[1])*.006);
+  else { const o = [...touch].find(([id]) => id !== e.pointerId)[1], len = p => Math.hypot(p[0]-o[0], p[1]-o[1]); zoom(len(a)/Math.max(1, len(b))); }
+  touch.set(e.pointerId, b); if (Math.hypot(b[0]-a[0], b[1]-a[1]) > 2) show(null);
+};
+cv.onpointerleave = e => { if (e.pointerType === 'mouse' && !touch.size) show(null); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY*.001)); }, {passive: false});
+cv.onkeydown = e => {
+  const k = {ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06]}[e.key];
+  if (k) { e.preventDefault(); spin(...k); } else if (e.key === '+' || e.key === '=') zoom(.9); else if (e.key === '-') zoom(1.1);
+};
+function find(e) {
+  const m = [e.offsetX, e.offsetY]; let best = 14, hit = null;
+  for (const p of P) {
+    const pen = color(p.k) ? 0 : 4; let a = null;
+    for (const q of p.pts) {
+      const c = toCam(q); if (c[2] < NEAR) { a = null; continue; }
+      const b = scr(c);
+      if (a) {
+        const dx = b[0]-a[0], dy = b[1]-a[1], s = Math.max(0, Math.min(1, ((m[0]-a[0])*dx + (m[1]-a[1])*dy)/(dx*dx + dy*dy || 1)));
+        const d = Math.hypot(a[0]+s*dx-m[0], a[1]+s*dy-m[1]) + pen; if (d < best) { best = d; hit = p; }
+      }
+      a = b;
+    }
+  }
+  show(hit, m);
+}
+function show(p, m) {
+  const tip = $('tip'); tip.hidden = !p;
+  if (p) {
+    tip.textContent = `${D.types[p.k]}, ${p.mph.toFixed(1)} mph${p.res ? ', ' + p.res : ''}`;
+    tip.style.left = Math.max(4, Math.min(m[0]+14, W-tip.offsetWidth-4)) + 'px'; tip.style.top = Math.max(4, m[1]-40) + 'px';
+  }
+  if (p !== hover) { hover = p; redraw(); }
+}
+window.pitch3d = {set(o) { if (o.view) go(o.view, true); if ('yaw' in o) cam.yaw = o.yaw; if ('t' in o) now = Math.min(TMAX, o.t); draw(); }, TMAX};
+press();
+const stageSize = new ResizeObserver(size); stageSize.observe($('stage'));
+}
+</script></body></html>

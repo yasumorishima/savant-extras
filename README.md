@@ -27,8 +27,8 @@ received with the season you asked for and stops with an error if they differ.
 
 ## What can you do with it?
 
-Every chart below was drawn from what this package returned — the code that made them is
-[`docs/make_images.py`](https://github.com/yasumorishima/savant-extras/blob/master/docs/make_images.py).
+Every chart below was drawn from what this package returned — the code that made them is in
+[`docs/`](https://github.com/yasumorishima/savant-extras/tree/master/docs).
 
 **Which ballparks help hitters?** — `park_factors(2025)`
 
@@ -41,6 +41,22 @@ Every chart below was drawn from what this package returned — the code that ma
 **Who swings the fastest?** — `bat_tracking("2025-03-27", "2025-09-28")`
 
 ![Top 10 average bat speeds of 2025](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/bat_speed_2025.png)
+
+**What does a pitcher's day look like in 3D?** — `statcast_minors("2025-06-10", "2025-06-10")`
+
+![Every pitch Matt Waldron threw on 2025-06-10, released together: the fastballs pull ahead of the knuckleballs on the way to the plate](https://raw.githubusercontent.com/yasumorishima/savant-extras/master/docs/images/pitch_3d.gif)
+
+[`examples/pitch_3d.py`](https://github.com/yasumorishima/savant-extras/blob/master/examples/pitch_3d.py)
+turns one pitcher's day in Triple-A into a page you can rotate, zoom and play in slow motion, seen from
+the catcher, the mound, the side or above. The page is a single file that opens in any browser:
+
+```bash
+pip install savant-extras
+git clone https://github.com/yasumorishima/savant-extras
+python savant-extras/examples/pitch_3d.py 2025-06-10 "Waldron, Matt"   # writes pitch_3d.html
+```
+
+Leave the name out to list everyone who pitched that day.
 
 ### Never used Python? Try it in your browser in 3 steps
 

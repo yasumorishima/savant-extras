@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- New example `examples/pitch_3d.py`: draws every pitch one Triple-A pitcher threw in a day (from `statcast_minors()`) in 3D, as a single HTML page to rotate, zoom and play in slow motion. It also reads a Statcast CSV (`--csv`). Not part of the installed package.
+
 ### Housekeeping
 
 - Any failed check on `master` now opens a GitHub issue by itself: the unit tests (after a merge, and a new weekly run that catches a dependency release breaking them), the weekly live Savant tests, and publishing to PyPI. Further failures comment on the same issue, and it closes itself when that check passes again. Replaces the live-only issue added in 0.8.0.
