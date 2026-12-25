@@ -33,9 +33,15 @@ jobs:
         run: |
           version=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/savant-extras/$version/json")
+          code=$(curl -s --retry 5 --retry-all-errors -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/savant-extras/$version/json") || true
           echo "PyPI answered $code for $version"
-          if [ "$code" = "404" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; else echo "new=false" >> "$GITHUB_OUTPUT"; fi
+          # Only 404 means new and only 200 means published. Anything else says nothing about
+          # the version, so stop red instead of skipping a release with a green run.
+          case "$code" in
+            404) echo "new=true" >> "$GITHUB_OUTPUT" ;;
+            200) echo "new=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::PyPI answered $code; cannot tell whether $version is published"; exit 1 ;;
+          esac
 
   publish:
     needs: check
