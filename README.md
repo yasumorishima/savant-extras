@@ -58,6 +58,13 @@ python savant-extras/examples/pitch_3d.py 2025-06-10 "Waldron, Matt"   # writes 
 
 Leave the name out to list everyone who pitched that day.
 
+Major-league pitchers work too: download a day of pitches from Baseball Savant, then pass the file with `--csv`:
+
+```bash
+curl -o mlb.csv "https://baseballsavant.mlb.com/statcast_search/csv?all=true&type=details&player_type=pitcher&game_date_gt=2025-09-23&game_date_lt=2025-09-23"
+python savant-extras/examples/pitch_3d.py --csv mlb.csv "Ohtani, Shohei"
+```
+
 ### Never used Python? Try it in your browser in 3 steps
 
 1. Open [Google Colab](https://colab.research.google.com/) (free, nothing to install) and click **New notebook**.
@@ -133,7 +140,7 @@ Every leaderboard function returns a `pd.DataFrame`. Most have a `_range()` vari
 | `swing_take(year, player_type="batter", min_pitches="q")` | 2008+ | Run values by zone (heart/shadow/chase/waste). `"q"` is the 300 players with the most pitches (not a threshold); an int such as `min_pitches=10` keeps everyone at or above it. Returned no rows through 0.5.0 — fixed in 0.6.0 |
 | `year_to_year(year, player_type="batter", stat="xwoba")` | 2015+ | A stat (xwOBA by default) for every season since 2015, for the players qualified in `year`. `year_to_year(2026)` was empty on 2026-12-04; `year_to_year(2025)` already carries a 2026 column |
 
-### ABS challenges & minor leagues (new in 0.6.0)
+### ABS challenges & minor leagues
 
 | Function | Data from | Description |
 |---|---|---|
